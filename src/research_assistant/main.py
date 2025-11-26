@@ -15,16 +15,41 @@ warnings.filterwarnings("ignore", category=SyntaxWarning, module="pysbd")
 
 def run():
     """
-    Run the crew.
+    Run the crew with a research query.
     """
+    # Example research queries - users can modify this
     inputs = {
-        'topic': 'AI LLMs',
+        'topic': 'Chain-of-Thought prompting techniques and their limitations in large language models',
         'current_year': str(datetime.now().year)
     }
+    
+    print(f"\n{'='*80}")
+    print(f"Research Assistant - Multi-Agent AI Research System")
+    print(f"{'='*80}")
+    print(f"\nResearch Topic: {inputs['topic']}")
+    print(f"Current Year: {inputs['current_year']}")
+    print(f"\n{'='*80}\n")
+    print("Starting research workflow...")
+    print("This will execute 6 agents sequentially:")
+    print("  1. Planning Agent - Create research plan")
+    print("  2. Web Search Agent - Find online content")
+    print("  3. Paper Retrieval Agent - Find academic papers")
+    print("  4. Reasoning Agent - Analyze and synthesize")
+    print("  5. Critique Agent - Quality assurance")
+    print("  6. Synthesis Agent - Generate final report")
+    print(f"\n{'='*80}\n")
 
     try:
-        ResearchAssistant().crew().kickoff(inputs=inputs)
+        result = ResearchAssistant().crew().kickoff(inputs=inputs)
+        print(f"\n{'='*80}")
+        print("Research completed successfully!")
+        print(f"{'='*80}\n")
+        print(f"Final report saved to: research_report.md")
+        return result
     except Exception as e:
+        print(f"\n{'='*80}")
+        print(f"ERROR: An error occurred while running the crew")
+        print(f"{'='*80}\n")
         raise Exception(f"An error occurred while running the crew: {e}")
 
 

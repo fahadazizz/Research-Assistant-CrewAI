@@ -1,17 +1,188 @@
-research_task:
+planning_task:
   description: >
-    Conduct a thorough research about {topic}
-    Make sure you find any interesting and relevant information given
-    the current year is {current_year}.
+    Analyze the user's research query about {topic} and create a comprehensive, structured research plan.
+    
+    Your plan must include:
+    1. Clear research objectives and questions to answer
+    2. Specific search strategies (what to look for in web search and academic papers)
+    3. Key concepts and terminology to focus on
+    4. Reasoning steps needed to address the query
+    5. Flaw-evaluation criteria (what limitations, gaps, or issues to investigate)
+    6. Expected output format and success criteria
+    
+    Consider the current year ({current_year}) to ensure you're looking for recent information.
+    Think carefully about what makes this query unique and what aspects require special attention.
   expected_output: >
-    A list with 10 bullet points of the most relevant information about {topic}
-  agent: researcher
+    A detailed research plan in markdown format with the following sections:
+    - Research Objectives (2-4 specific questions)
+    - Search Strategy (specific queries for web and academic search)
+    - Key Concepts (important terms and concepts to track)
+    - Reasoning Framework (how to analyze and synthesize findings)
+    - Flaw Evaluation Criteria (what to look for: limitations, gaps, contradictions)
+    - Success Criteria (what would constitute a complete answer)
+  agent: planning_agent
 
-reporting_task:
+web_search_task:
   description: >
-    Review the context you got and expand each topic into a full section for a report.
-    Make sure the report is detailed and contains any and all relevant information.
+    Based on the research plan, execute comprehensive web searches to find current information about {topic}.
+    
+    Use the search strategies defined in the planning output. Look for:
+    - Recent blog posts and articles from authoritative sources
+    - Industry perspectives and expert opinions
+    - News about recent developments
+    - Technical documentation and guides
+    - Discussions of limitations and challenges
+    
+    For each source found, note the title, URL, key points, and publication date.
+    Focus on quality over quantity - prioritize authoritative, well-reasoned sources.
   expected_output: >
-    A fully fledged report with the main topics, each with a full section of information.
-    Formatted as markdown without '```'
-  agent: reporting_analyst
+    A comprehensive collection of web search results in markdown format, organized by relevance:
+    - Each result should include: Title, URL, Publication Date (if available), and Key Findings (2-3 sentences)
+    - Minimum 8-10 high-quality sources
+    - Results should cover different aspects of the topic
+    - Include a brief summary of overall findings from web sources
+  agent: web_search_agent
+  context:
+    - planning_task
+
+paper_search_task:
+  description: >
+    Search arXiv and academic sources for research papers related to {topic} based on the research plan.
+    
+    Use the academic search strategy defined in the planning output. Focus on finding:
+    - Recent papers (prioritize papers from the last 2-3 years, considering current year is {current_year})
+    - Seminal/highly-cited papers that established key concepts
+    - Survey papers that provide comprehensive overviews
+    - Papers that discuss limitations, failures, or challenges
+    
+    For each paper, extract: Title, Authors, Publication Date, arXiv ID, Abstract, and Key Contributions.
+    Aim for a mix of recent and foundational works.
+  expected_output: >
+    A curated collection of academic papers in markdown format:
+    - Each paper should include: Title, Authors, Publication Date, arXiv URL, Abstract Summary (2-3 sentences), and Key Contributions (bullet points)
+    - Minimum 6-8 relevant papers
+    - Mix of recent and seminal works
+    - Brief note on how each paper relates to the research query
+  agent: paper_retrieval_agent
+  context:
+    - planning_task
+
+reasoning_task:
+  description: >
+    Deeply analyze all retrieved content (web sources and academic papers) about {topic}.
+    
+    Your analysis must:
+    1. Synthesize key insights across ALL sources (both web and academic)
+    2. Compare and contrast different perspectives or approaches
+    3. Identify patterns, trends, and emerging themes
+    4. Detect contradictions or disagreements between sources
+    5. Apply the flaw-evaluation criteria from the planning phase
+    6. Identify limitations, gaps, challenges, or potential issues
+    7. Connect findings to the original research questions
+    
+    For EVERY claim you make, reference the specific source(s) that support it.
+    Distinguish clearly between:
+    - Established facts (widely agreed upon, well-evidenced)
+    - Current debates (areas where researchers disagree)
+    - Speculation or future directions (not yet proven)
+    
+    Be thorough but precise. This is the core analytical work of the research.
+  expected_output: >
+    A comprehensive analytical report in markdown format with these sections:
+    
+    1. **Executive Summary** (key findings in 3-4 sentences)
+    2. **Main Findings** (detailed synthesis organized by theme/concept, with citations)
+    3. **Comparative Analysis** (how different sources agree/disagree)
+    4. **Identified Flaws and Limitations** (based on evaluation criteria, with specific examples and citations)
+    5. **Knowledge Gaps** (what's not yet understood or studied)
+    6. **Implications** (what these findings mean)
+    
+    Every claim must cite sources with [Author/Source Year] format or [URL].
+    Clearly mark any uncertainties or areas where evidence is limited.
+  agent: reasoning_agent
+  context:
+    - planning_task
+    - web_search_task
+    - paper_search_task
+
+critique_task:
+  description: >
+    Critically evaluate the reasoning analysis for quality, accuracy, and completeness.
+    
+    Check for:
+    1. **Citation Quality**: Every factual claim properly cited? Citations accurate and relevant?
+    2. **Logical Consistency**: Any internal contradictions or logical flaws?
+    3. **Completeness**: All research questions addressed? All key sources incorporated?
+    4. **Evidence-Claim Alignment**: Do the sources actually support the claims made?
+    5. **Hallucination Detection**: Any unsupported assertions? Any "facts" not present in sources?
+    6. **Gaps**: Missing perspectives, overlooked sources, or unaddressed aspects?
+    7. **Balance**: Are multiple viewpoints fairly represented?
+    
+    Be specific in your critique. If you find issues, quote the problematic statements and explain
+    what's wrong. If the analysis is solid, confirm that explicitly.
+    
+    Your role is quality assurance - be thorough and uncompromising.
+  expected_output: >
+    A detailed quality assessment in markdown format:
+    
+    1. **Overall Assessment** (Pass/Needs Revision, with brief justification)
+    2. **Citation Audit** (are all claims properly supported?)
+    3. **Logical Consistency Check** (any contradictions or flaws?)
+    4. **Completeness Evaluation** (gaps or missing elements?)
+    5. **Hallucination Check** (any unsupported "facts"?)
+    6. **Specific Issues Found** (if any, with quotes and explanations)
+    7. **Recommendations** (what to fix or improve, if needed)
+    
+    If the reasoning passes all checks, state this clearly. If revisions are needed, be specific about what must change.
+  agent: critique_agent
+  context:
+    - planning_task
+    - reasoning_task
+
+synthesis_task:
+  description: >
+    Create the final, comprehensive research report about {topic} based on validated reasoning and all gathered information.
+    
+    Your report should:
+    1. Directly answer the original research questions
+    2. Present information in a clear, logical structure
+    3. Include all key insights from the reasoning analysis
+    4. Incorporate feedback from the critique (if any issues were identified)
+    5. Provide proper citations for all claims
+    6. Highlight important limitations, caveats, or knowledge gaps
+    7. Offer actionable insights or implications when appropriate
+    
+    Write for an informed technical audience interested in AI research.
+    Use clear headings, bullet points where appropriate, and maintain a professional academic tone.
+    
+    This is the deliverable the user will read - make it comprehensive, accurate, and valuable.
+  expected_output: >
+    A polished, comprehensive research report in markdown format (WITHOUT code blocks or ```):
+    
+    # [Topic]: Research Report
+    
+    ## Overview
+    [2-3 paragraph executive summary]
+    
+    ## Key Findings
+    [Organized by major themes/concepts, with citations]
+    
+    ## Detailed Analysis
+    [In-depth exploration of important aspects, with evidence and citations]
+    
+    ## Limitations and Challenges
+    [Known issues, gaps, or areas of uncertainty]
+    
+    ## Implications and Future Directions
+    [What this means and where the field is heading]
+    
+    ## References
+    [All sources cited, organized and formatted properly]
+    
+    The report should be thorough (1500-2500 words) yet readable, authoritative yet accessible.
+  agent: synthesis_agent
+  context:
+    - planning_task
+    - reasoning_task
+    - critique_task
+  output_file: 'research_report.md'
