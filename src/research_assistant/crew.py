@@ -1,10 +1,9 @@
-from crewai import Agent, Crew, Process, Task
+from crewai import Agent, Crew, Process, Task, LLM
 from crewai.project import CrewBase, agent, crew, task
 from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List
 import os
 from dotenv import load_dotenv
-from langchain_ollama import ChatOllama
 
 # Import custom tools
 from research_assistant.tools.arxiv_search_tool import ArxivSearchTool
@@ -20,13 +19,10 @@ def get_ollama_llm():
     model = os.getenv("MODEL", "ollama/kimi-k2-thinking")
     api_base = os.getenv("API_BASE", "http://localhost:11434")
     
-    # Extract model name (remove 'ollama/' prefix if present)
-    model_name = model.replace("ollama/", "")
-    
-    return ChatOllama(
-        model=model_name,
+    return LLM(
+        model=model,
         base_url=api_base,
-        temperature=0.7,  # Balanced creativity and consistency
+        temperature=0.7
     )
 
 
@@ -156,20 +152,31 @@ class ResearchAssistant():
         # To learn how to add knowledge sources to your crew, check out the documentation:
         # https://docs.crewai.com/concepts/knowledge#what-is-knowledge
 
-        return Crew(
-            agents=self.agents,  # Automatically created by the @agent decorator
-            tasks=self.tasks,    # Automatically created by the @task decorator
-            process=Process.sequential,  # Sequential process for logical workflow
-            verbose=True,
-            racing=True,
-            memory=True,  # Enable memory for the crew
-            # Memory configuration for anti-hallucination
-            # CrewAI will automatically use short-term, long-term, and entity memory
-            embedder={
-                "provider": "ollama",
-                "config": {
-                    "model": os.getenv("MODEL", "ollama/kimi-k2-thinking").replace("ollama/", ""),
-                    "base_url": os.getenv("API_BASE", "http://localhost:11434"),
-                }
-            },
-        )
+        # Hack: Temporarily unset MODEL env var to prevent CrewAI from using it for embeddings
+        # This seems to be a bug/behavior in CrewAI 1.6.0 where MODEL overrides embedder config
+        original_model = os.environ.get("MODEL")
+        if original_model:
+            del os.environ["MODEL"]
+
+        try:
+            return Crew(
+                agents=self.agents,  # Automatically created by the @agent decorator
+                tasks=self.tasks,    # Automatically created by the @task decorator
+                process=Process.sequential,  # Sequential process for logical workflow
+                verbose=True,
+                # racing=True
+                memory=True,  # Enable memory for the crew
+                # Memory configuration for anti-hallucination
+                # CrewAI will automatically use short-term, long-term, and entity memory
+                embedder={
+                    "provider": "openai",
+                    "config": {
+                        "model": os.getenv("EMBEDDING_MODEL", "bge-m3:latest"),
+                        "api_base": os.getenv("API_BASE", "http://localhost:11434") + "/v1",
+                        "api_key": "NA",
+                    }
+                },
+            )
+        finally:
+            if original_model:
+                os.environ["MODEL"] = original_model
